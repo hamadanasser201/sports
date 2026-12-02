@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محلل التوقعات الرياضية الذكي (قدم • سلة • هوكي)</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body {
+      background: #0f1216; color: #f1f3f5; margin: 0; padding: 14px;
+      display: flex; justify-content: center;
+    }
+    .container {
+      width: 100%; max-width: 820px; background: #191d24;
+      border-radius: 16px; padding: 20px; box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+    }
+    h2 { margin-top: 0; color: #00d285; text-align: center; font-size: 22px; }
+    .sub-title { text-align: center; color: #868e96; font-size: 13px; margin-top: -10px; margin-bottom: 18px; }
+    .api-box {
+      background: #222730; padding: 12px; border-radius: 10px; margin-bottom: 16px;
+    }
+    .api-box label { display: block; font-size: 12px; color: #adb5bd; margin-bottom: 6px; }
+    .api-row { display: flex; gap: 8px; }
+    input[type="password"], input[type="text"] {
+      width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #373e4a;
+      background: #111419; color: #fff; font-size: 14px;
+    }
+    button {
+      padding: 10px 16px; border: none; border-radius: 8px; cursor: pointer;
+      font-weight: bold; font-size: 14px; transition: 0.2s;
+    }
+    .btn-save { background: #00a86b; color: #fff; white-space: nowrap; }
+    .sports-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .sport-tab {
+      padding: 12px 8px; background: #222730; color: #ced4da;
+      border-radius: 10px; text-align: center; cursor: pointer; font-weight: bold; font-size: 14px;
+      border: 2px solid transparent;
+    }
+    .sport-tab.active { background: #162b25; color: #00d285; border-color: #00d285; }
+    .teams-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 600px) { .teams-grid { grid-template-columns: 1fr; } }
+    .team-card {
+      background: #222730; border: 1px solid #343b46; border-radius: 12px; padding: 14px;
+    }
+    .team-card h4 { margin: 0 0 10px 0; color: #f5b942; font-size: 15px; }
+    .logo-upload {
+      margin-top: 10px; border: 1px dashed #495057; border-radius: 8px;
+      padding: 8px; text-align: center; cursor: pointer; font-size: 12px; color: #adb5bd;
+    }
+    .logo-upload:hover { border-color: #00d285; color: #fff; }
+    .logo-upload img { max-height: 55px; margin-top: 6px; border-radius: 6px; display: none; margin-inline: auto; }
+    .venue-box {
+      background: #222730; border: 1px solid #343b46; border-radius: 10px;
+      padding: 12px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px;
+    }
+    .venue-box span { font-size: 13px; color: #adb5bd; white-space: nowrap; }
+    .venue-input {
+      background: #111419 !important; color: #00d285 !important; font-weight: bold;
+      border: 1px solid #2b323c !important;
+    }
+    .btn-analyze {
+      width: 100%; padding: 15px; background: linear-gradient(135deg, #00d285, #00a86b);
+      color: #0b1410; font-size: 16px; border-radius: 10px; margin-bottom: 16px;
+    }
+    .btn-analyze:disabled { background: #495057; color: #adb5bd; cursor: not-allowed; }
+    .loader {
+      text-align: center; color: #00d285; font-weight: bold; display: none;
+      margin: 14px 0; line-height: 1.6; font-size: 14px;
+    }
+    .result-box {
+      background: #222730; padding: 18px; border-radius: 12px;
+      line-height: 1.8; display: none; overflow-x: auto; font-size: 15px;
+    }
+    .result-box h3 {
+      color: #00d285; border-bottom: 1px solid #373e4a;
+      padding-bottom: 6px; margin-top: 22px; margin-bottom: 10px; font-size: 17px;
+    }
+    .result-box ul { padding-right: 20px; }
+    .result-box li { margin-bottom: 6px; }
+    .result-box hr { border: 0; border-top: 1px solid #373e4a; margin: 16px 0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border: 1px solid #373e4a; padding: 10px; text-align: right; }
+    th { background: #151920; color: #f5b942; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🏆 المحلل الرياضي الذكي للتوقعات</h2>
+    <div class="sub-title">بحث مباشر في آخر 7 مباريات • ترتيب البطولة • تحليل الخطوط • تحديد الملعب تلقائياً</div>
+
+    <!-- مفتاح API -->
+    <div class="api-box">
+      <label>مفتاح Gemini API المجاني (نفس مفتاحك السابق - يُحفظ تلقائياً):</label>
+      <div class="api-row">
+        <input type="password" id="apiKey" placeholder="الصق مفتاح AIzaSy... هنا" />
+        <button class="btn-save" onclick="saveKey()">حفظ</button>
+      </div>
+    </div>
+
+    <!-- اختيار الرياضة -->
+    <div class="sports-tabs">
+      <div class="sport-tab active" id="tabFootball" onclick="setSport('كرة القدم')">⚽ كرة القدم</div>
+      <div class="sport-tab" id="tabBasketball" onclick="setSport('كرة السلة')">🏀 كرة السلة</div>
+      <div class="sport-tab" id="tabHockey" onclick="setSport('هوكي الجليد')">🏒 الهوكي</div>
+    </div>
+
+    <!-- الفريقين -->
+    <div class="teams-grid">
+      <div class="team-card">
+        <h4>🛡️ الفريق / المنتخب الأول</h4>
+        <input type="text" id="team1Name" placeholder="اكتب الاسم (مثال: الأهلي، ريال مدريد، مصر...)" onblur="autoDetectVenue()" />
+        <div class="logo-upload" onclick="document.getElementById('logo1').click()">
+          📷 أو ارفع صورة شعار الفريق / العلم
+          <input type="file" id="logo1" accept="image/*" hidden onchange="previewLogo(1)" />
+          <img id="imgLogo1" />
+        </div>
+      </div>
+
+      <div class="team-card">
+        <h4>⚔️ الفريق / المنتخب الثاني</h4>
+        <input type="text" id="team2Name" placeholder="اكتب الاسم (مثال: الزمالك، برشلونة، المغرب...)" onblur="autoDetectVenue()" />
+        <div class="logo-upload" onclick="document.getElementById('logo2').click()">
+          📷 أو ارفع صورة شعار الفريق / العلم
+          <input type="file" id="logo2" accept="image/*" hidden onchange="previewLogo(2)" />
+          <img id="imgLogo2" />
+        </div>
+      </div>
+    </div>
+
+    <!-- خانة الملعب التلقائية -->
+    <div class="venue-box">
+      <span>🏟️ أرضية الملعب:</span>
+      <input type="text" id="venueInput" class="venue-input" value="سيتم تحديد الملعب تلقائياً عند إدخال الفريقين..." readonly />
+    </div>
+
+    <button class="btn-analyze" id="analyzeBtn" onclick="runAnalysis()">🔍 ابدأ البحث والتحليل واستخراج النسب %</button>
+    <div class="loader" id="loader">⏳ جاري البحث المباشر في المباريات الأخيرة، تحديد الملعب، وحساب نسب الفوز بدقة...</div>
+    <div class="result-box" id="result"></div>
+  </div>
+
+  <script>
+    let currentSport = 'كرة القدم';
+    let logoData1 = null;
+    let logoData2 = null;
+
+    window.onload = () => {
+      const saved = localStorage.getItem('gemini_free_key');
+      if (saved) document.getElementById('apiKey').value = saved;
+    };
+
+    function saveKey() {
+      const key = document.getElementById('apiKey').value.trim();
+      if (!key) return alert('من فضلك أدخل المفتاح أولاً');
+      localStorage.setItem('gemini_free_key', key);
+      alert('تم حفظ المفتاح بنجاح!');
+    }
+
+    function setSport(sport) {
+      currentSport = sport;
+      document.getElementById('tabFootball').classList.toggle('active', sport === 'كرة القدم');
+      document.getElementById('tabBasketball').classList.toggle('active', sport === 'كرة السلة');
+      document.getElementById('tabHockey').classList.toggle('active', sport === 'هوكي الجليد');
+    }
+
+    function previewLogo(num) {
+      const file = document.getElementById('logo' + num).files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const imgEl = document.getElementById('imgLogo' + num);
+        imgEl.src = e.target.result;
+        imgEl.style.display = 'block';
+        const base64 = e.target.result.split(',')[1];
+        if (num === 1) logoData1 = { mimeType: file.type, data: base64 };
+        else logoData2 = { mimeType: file.type, data: base64 };
+        autoDetectVenue();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function callGeminiSearch(apiKey, parts) {
+      const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+      let lastErr = '';
+      for (const model of models) {
+        try {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts }],
+                tools: [{ google_search: {} }],
+                generationConfig: { temperature: 0.1 }
+              })
+            }
+          );
+          const data = await res.json();
+          if (data.error) {
+            lastErr = data.error.message;
+            continue;
+          }
+          return data.candidates[0].content.parts[0].text;
+        } catch (e) {
+          lastErr = e.message;
+        }
+      }
+      throw new Error(lastErr || 'تعذر الاتصال بالخادم، حاول مجدداً.');
+    }
+
+    async function autoDetectVenue() {
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const t1 = document.getElementById('team1Name').value.trim();
+      const t2 = document.getElementById('team2Name').value.trim();
+      if (!apiKey || (!t1 && !logoData1) || (!t2 && !logoData2)) return;
+
+      const venueInput = document.getElementById('venueInput');
+      venueInput.value = '⏳ جاري البحث عن ملعب المباراة القادمة...';
+
+      const parts = [{
+        text: `في رياضة (${currentSport})، ابحث عن المباراة القادمة أو الحالية بين الفريق الأول (${t1 || 'المرفق شعاره أولاً'}) والفريق الثاني (${t2 || 'المرفق شعاره ثانياً'}).
+أجب في سطر واحد قصير جداً فقط باسم الملعب والمدينة وصاحب الأرض، أو اكتب بالضبط: "أرض محايدة / مجهولة" إذا لم توجد مباراة محددة أو كانت على ملعب محايد. بدون أي شرح إضافي.`
+      }];
+      if (logoData1) parts.push({ inline_data: { mime_type: logoData1.mimeType, data: logoData1.data } });
+      if (logoData2) parts.push({ inline_data: { mime_type: logoData2.mimeType, data: logoData2.data } });
+
+      try {
+        const venueText = await callGeminiSearch(apiKey, parts);
+        venueInput.value = venueText.replace(/\n/g, ' ').trim();
+      } catch {
+        venueInput.value = 'أرض محايدة / مجهولة';
+      }
+    }
+
+    async function runAnalysis() {
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const t1 = document.getElementById('team1Name').value.trim();
+      const t2 = document.getElementById('team2Name').value.trim();
+
+      if (!apiKey) return alert('من فضلك أدخل مفتاح Gemini API المجاني أولاً.');
+      if (!t1 && !logoData1) return alert('من فضلك اكتب اسم الفريق الأول أو ارفع شعاره.');
+      if (!t2 && !logoData2) return alert('من فضلك اكتب اسم الفريق الثاني أو ارفع شعاره.');
+
+      const btn = document.getElementById('analyzeBtn');
+      const loader = document.getElementById('loader');
+      const resultBox = document.getElementById('result');
+      const venueInput = document.getElementById('venueInput');
+
+      btn.disabled = true;
+      loader.style.display = 'block';
+      resultBox.style.display = 'none';
+
+      const today = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+
+      const prompt = `
+أنت محلل وخبير رياضي محترف. التاريخ اليوم هو: ${today}.
+الرياضة المختارة: **${currentSport}**.
+الفريق الأول: **${t1 || 'تعرف عليه من الصورة الأولى المرفقة'}**.
+الفريق الثاني: **${t2 || 'تعرف عليه من الصورة الثانية المرفقة'}**.
+
+**تعليمات البحث الصارمة (استخدم بحث جوجل الحي الآن):**
+1. ابحث عن **آخر 7 مباريات فقط** خاضها كل فريق مؤخراً في الفترة الحالية (ممنوع تماماً خلط نتائج مواسم قديمة أو فترات ماضية بعيدة).
+2. ابحث عن **آخر المواجهات المباشرة** بين الفريقين في الفترة القريبة فقط.
+3. ابحث عن **المباراة القادمة أو الحالية** بينهما وحدد ملعب المباراة بدقة (هل هو ملعب الفريق الأول أم الثاني أم أرض محايدة/مجهولة)، واحسب تأثير أفضلية الأرض والجمهور في النسبة النهائية.
+4. ابحث عن **الترتيب الحالي** لكل فريق في الدوري أو البطولة (المركز، النقاط، الأهداف المسجلة والمستقبلة).
+5. قيّم الحالة الفنية والبدنية والمهارة الفردية للاعبين والغيابات الحالية لكل فريق.
+6. **ممنوع تماماً استخدام رموز LaTeX مثل علامة الدولار $ أو \\times.**
+
+**اعرض التقرير النهائي بالعربية بهذا الترتيب الدقيق والواضح:**
+
+### 🏟️ 1. بطاقة المباراة وأرضية الملعب
+* **المواجهة:** [اسم الفريق الأول] ضد [اسم الفريق الثاني]
+* **البطولة / المسابقة:** [اسم الدوري أو الكأس]
+* **ملعب المباراة:** [اسم الملعب والمدينة - وهل يوجد امتياز أرض وجمهور لأحد الفريقين أم أرض محايدة مجهولة]
+
+---
+
+### 📊 2. الترتيب الحالي وآخر 7 مباريات
+* **[اسم الفريق الأول]:** المركز (..) برصيد (..) نقطة | الأهداف (له .. / عليه ..) | نتائج آخر 7 مباريات: [ملخص النتائج]
+* **[اسم الفريق الثاني]:** المركز (..) برصيد (..) نقطة | الأهداف (له .. / عليه ..) | نتائج آخر 7 مباريات: [ملخص النتائج]
+* **آخر المواجهات المباشرة بينهما:** [ملخص سريع]
+
+---
+
+### ⚔️ 3. مقارنة القوة والخطوط بالنسب المئوية (%)
+| عنصر المقارنة | [اسم الفريق الأول] | [اسم الفريق الثاني] | الأفضلية |
+| :--- | :---: | :---: | :--- |
+| **قوة الهجوم والتهديف** | ..% | ..% | ... |
+| **السيطرة وخط الوسط (أو صناعة اللعب)** | ..% | ..% | ... |
+| **صلابة الدفاع وحراسة المرمى** | ..% | ..% | ... |
+| **المهارة الفردية والحالة البدنية الحالية** | ..% | ..% | ... |
+| **تأثير أرضية الملعب والجمهور** | ..% | ..% | ... |
+
+---
+
+### 🎯 4. النتيجة النهائية وتوقعات الفوز (%)
+* **نسبة فوز [اسم الفريق الأول]:** **..%**
+* **نسبة التعادل:** **..%** *(في كرة السلة اكتب 0% لأنها لا تنتهي بالتعادل)*
+* **نسبة فوز [اسم الفريق الثاني]:** **..%**
+* **الخلاصة الفنية:** [توضيح مختصر ودقيق في سطرين لماذا يمتلك الفريق الأعلى نسبة الأفضلية للفوز بناءً على آخر 7 مباريات والمهارة وأرضية الملعب].
+      `;
+
+      const parts = [{ text: prompt }];
+      if (logoData1) parts.push({ inline_data: { mime_type: logoData1.mimeType, data: logoData1.data } });
+      if (logoData2) parts.push({ inline_data: { mime_type: logoData2.mimeType, data: logoData2.data } });
+
+      try {
+        let text = await callGeminiSearch(apiKey, parts);
+        text = text.replace(/\$/g, '').replace(/\\times/g, '×');
+
+        // استخراج اسم الملعب تلقائياً لوضعه في خانة الملعب
+        const venueMatch = text.match(/\*\*ملعب المباراة:\*\*\s*(.+)/);
+        if (venueMatch && venueMatch[1]) {
+          venueInput.value = venueMatch[1].replace(/[\[\]]/g, '').trim();
+        }
+
+        resultBox.innerHTML = marked.parse(text);
+        resultBox.style.display = 'block';
+      } catch (err) {
+        alert('حدث خطأ: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        loader.style.display = 'none';
+      }
+    }
+  </script>
+</body>
+</html>
