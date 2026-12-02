@@ -89,23 +89,20 @@
     <h2>🏆 المحلل الرياضي الذكي للتوقعات</h2>
     <div class="sub-title">بحث مباشر في آخر 7 مباريات • ترتيب البطولة • تحليل الخطوط • تحديد الملعب تلقائياً</div>
 
-    <!-- مفتاح API -->
     <div class="api-box">
-      <label>مفتاح Gemini API المجاني (نفس مفتاحك السابق - يُحفظ تلقائياً):</label>
+      <label>مفتاح Gemini API المجاني (يُحفظ تلقائياً في متصفحك):</label>
       <div class="api-row">
         <input type="password" id="apiKey" placeholder="الصق مفتاح AIzaSy... هنا" />
         <button class="btn-save" onclick="saveKey()">حفظ</button>
       </div>
     </div>
 
-    <!-- اختيار الرياضة -->
     <div class="sports-tabs">
       <div class="sport-tab active" id="tabFootball" onclick="setSport('كرة القدم')">⚽ كرة القدم</div>
       <div class="sport-tab" id="tabBasketball" onclick="setSport('كرة السلة')">🏀 كرة السلة</div>
       <div class="sport-tab" id="tabHockey" onclick="setSport('هوكي الجليد')">🏒 الهوكي</div>
     </div>
 
-    <!-- الفريقين -->
     <div class="teams-grid">
       <div class="team-card">
         <h4>🛡️ الفريق / المنتخب الأول</h4>
@@ -128,7 +125,6 @@
       </div>
     </div>
 
-    <!-- خانة الملعب التلقائية -->
     <div class="venue-box">
       <span>🏟️ أرضية الملعب:</span>
       <input type="text" id="venueInput" class="venue-input" value="سيتم تحديد الملعب تلقائياً عند إدخال الفريقين..." readonly />
@@ -179,21 +175,24 @@
       reader.readAsDataURL(file);
     }
 
-    async function callGeminiSearch(apiKey, parts) {
-      const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+    async function callGeminiSearch(apiKey, parts, useSearch = true) {
+      const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
       let lastErr = '';
       for (const model of models) {
         try {
+          const body = {
+            contents: [{ parts }],
+            generationConfig: { temperature: 0.1 }
+          };
+          if (useSearch) {
+            body.tools = [{ google_search: {} }];
+          }
           const res = await fetch(
             `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
             {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{ parts }],
-                tools: [{ google_search: {} }],
-                generationConfig: { temperature: 0.1 }
-              })
+              body: JSON.stringify(body)
             }
           );
           const data = await res.json();
@@ -205,6 +204,9 @@
         } catch (e) {
           lastErr = e.message;
         }
+      }
+      if (useSearch) {
+        return await callGeminiSearch(apiKey, parts, false);
       }
       throw new Error(lastErr || 'تعذر الاتصال بالخادم، حاول مجدداً.');
     }
@@ -226,7 +228,7 @@
       if (logoData2) parts.push({ inline_data: { mime_type: logoData2.mimeType, data: logoData2.data } });
 
       try {
-        const venueText = await callGeminiSearch(apiKey, parts);
+        const venueText = await callGeminiSearch(apiKey, parts, true);
         venueInput.value = venueText.replace(/\n/g, ' ').trim();
       } catch {
         venueInput.value = 'أرض محايدة / مجهولة';
@@ -259,12 +261,12 @@
 الفريق الأول: **${t1 || 'تعرف عليه من الصورة الأولى المرفقة'}**.
 الفريق الثاني: **${t2 || 'تعرف عليه من الصورة الثانية المرفقة'}**.
 
-**تعليمات البحث الصارمة (استخدم بحث جوجل الحي الآن):**
-1. ابحث عن **آخر 7 مباريات فقط** خاضها كل فريق مؤخراً في الفترة الحالية (ممنوع تماماً خلط نتائج مواسم قديمة أو فترات ماضية بعيدة).
-2. ابحث عن **آخر المواجهات المباشرة** بين الفريقين في الفترة القريبة فقط.
-3. ابحث عن **المباراة القادمة أو الحالية** بينهما وحدد ملعب المباراة بدقة (هل هو ملعب الفريق الأول أم الثاني أم أرض محايدة/مجهولة)، واحسب تأثير أفضلية الأرض والجمهور في النسبة النهائية.
-4. ابحث عن **الترتيب الحالي** لكل فريق في الدوري أو البطولة (المركز، النقاط، الأهداف المسجلة والمستقبلة).
-5. قيّم الحالة الفنية والبدنية والمهارة الفردية للاعبين والغيابات الحالية لكل فريق.
+**تعليمات التحليل الصارمة:**
+1. ركز على **آخر 7 مباريات فقط** خاضها كل فريق مؤخراً في الفترة الحالية (لا تخلط نتائج فترات ماضية بعيدة).
+2. استعرض **آخر المواجهات المباشرة** بين الفريقين في الفترة القريبة فقط.
+3. حدد **ملعب المباراة** بدقة (هل هو ملعب الفريق الأول أم الثاني أم أرض محايدة مجهولة) واحسب أثر أفضلية الأرض والجمهور.
+4. اذكر **الترتيب الحالي** لكل فريق في الدوري أو البطولة (المركز، النقاط، الأهداف/النقاط).
+5. قارن بين قوة الهجوم، خط الوسط/صناعة اللعب، الدفاع، والمهارة الفردية والحالة البدنية الحالية بالنسب المئوية (%).
 6. **ممنوع تماماً استخدام رموز LaTeX مثل علامة الدولار $ أو \\times.**
 
 **اعرض التقرير النهائي بالعربية بهذا الترتيب الدقيق والواضح:**
@@ -272,13 +274,13 @@
 ### 🏟️ 1. بطاقة المباراة وأرضية الملعب
 * **المواجهة:** [اسم الفريق الأول] ضد [اسم الفريق الثاني]
 * **البطولة / المسابقة:** [اسم الدوري أو الكأس]
-* **ملعب المباراة:** [اسم الملعب والمدينة - وهل يوجد امتياز أرض وجمهور لأحد الفريقين أم أرض محايدة مجهولة]
+* **ملعب المباراة:** [اسم الملعب والمدينة - أو أرض محايدة مجهولة]
 
 ---
 
 ### 📊 2. الترتيب الحالي وآخر 7 مباريات
-* **[اسم الفريق الأول]:** المركز (..) برصيد (..) نقطة | الأهداف (له .. / عليه ..) | نتائج آخر 7 مباريات: [ملخص النتائج]
-* **[اسم الفريق الثاني]:** المركز (..) برصيد (..) نقطة | الأهداف (له .. / عليه ..) | نتائج آخر 7 مباريات: [ملخص النتائج]
+* **[اسم الفريق الأول]:** المركز (..) برصيد (..) نقطة | الأهداف/النقاط (له .. / عليه ..) | آخر 7 مباريات: [ملخص النتائج]
+* **[اسم الفريق الثاني]:** المركز (..) برصيد (..) نقطة | الأهداف/النقاط (له .. / عليه ..) | آخر 7 مباريات: [ملخص النتائج]
 * **آخر المواجهات المباشرة بينهما:** [ملخص سريع]
 
 ---
@@ -298,7 +300,7 @@
 * **نسبة فوز [اسم الفريق الأول]:** **..%**
 * **نسبة التعادل:** **..%** *(في كرة السلة اكتب 0% لأنها لا تنتهي بالتعادل)*
 * **نسبة فوز [اسم الفريق الثاني]:** **..%**
-* **الخلاصة الفنية:** [توضيح مختصر ودقيق في سطرين لماذا يمتلك الفريق الأعلى نسبة الأفضلية للفوز بناءً على آخر 7 مباريات والمهارة وأرضية الملعب].
+* **الخلاصة الفنية:** [توضيح مختصر ودقيق في سطرين يوضح الأقوى والمهارة وأرضية الملعب].
       `;
 
       const parts = [{ text: prompt }];
@@ -306,10 +308,9 @@
       if (logoData2) parts.push({ inline_data: { mime_type: logoData2.mimeType, data: logoData2.data } });
 
       try {
-        let text = await callGeminiSearch(apiKey, parts);
+        let text = await callGeminiSearch(apiKey, parts, true);
         text = text.replace(/\$/g, '').replace(/\\times/g, '×');
 
-        // استخراج اسم الملعب تلقائياً لوضعه في خانة الملعب
         const venueMatch = text.match(/\*\*ملعب المباراة:\*\*\s*(.+)/);
         if (venueMatch && venueMatch[1]) {
           venueInput.value = venueMatch[1].replace(/[\[\]]/g, '').trim();
